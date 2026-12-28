@@ -42,7 +42,6 @@
       z-index: 100;
     }
 
-    /* Giriş Ekranı */
     .gate {
       height: 100%;
       display: grid;
@@ -111,7 +110,6 @@
       color: var(--text);
     }
 
-    /* Sohbet Ekranı */
     .app {
       display: none;
       height: 100%;
@@ -205,7 +203,6 @@
       cursor: pointer;
     }
 
-    /* Efekt Barı */
     .fx-bar {
       display: flex;
       gap: 8px;
@@ -228,7 +225,6 @@
       gap: 5px;
     }
 
-    /* Yazma Alanı */
     .composer {
       display: flex;
       align-items: center;
@@ -249,7 +245,6 @@
 <body>
   <canvas id="fx-canvas"></canvas>
 
-  <!-- Giriş Ekranı -->
   <section class="gate" id="gate">
     <form class="gate-card" id="join-form">
       <img src="icon.png" alt="salako" class="gate-avatar" />
@@ -268,7 +263,6 @@
     </form>
   </section>
 
-  <!-- Sohbet Ekranı -->
   <main class="app" id="app">
     <header class="topbar">
       <div class="top-left">
@@ -319,7 +313,7 @@
       storageBucket: "chat-1b916.firebasestorage.app",
       messagingSenderId: "601585009076",
       appId: "1:601585009076:web:fc38df6556d9f67dba32e1"
-    };[cite: 7]
+    };
 
     const ROOM_PASSWORD = "magic";
     const app = initializeApp(firebaseConfig);
@@ -342,7 +336,6 @@
     let joinedAt = 0;
     const roomPath = "rooms/salako_private";
 
-    // ----- 60fps CANVAS ATMOSFERİK EFEKT MOTORU -----
     const canvas = document.getElementById("fx-canvas");
     const ctx = canvas.getContext("2d");
     let particles = [];
@@ -595,7 +588,6 @@
       });
     }
 
-    // Giriş
     joinForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const nick = document.getElementById("nick").value.trim();
@@ -633,7 +625,6 @@
       });
     });
 
-    // Mesaj Gönder
     msgForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = msgInput.value.trim();
@@ -649,7 +640,6 @@
       msgInput.value = "";
     });
 
-    // Efekt Butonları
     const fxLabels = {
       fire: "🔥 Ateş gönderdi",
       sun: "☀️ Güneş gönderdi",
@@ -674,7 +664,6 @@
       });
     });
 
-    // Fotoğraf Sıkıştır & Gönder
     photoBtn.addEventListener("click", () => photoInput.click());
     photoInput.addEventListener("change", () => {
       const file = photoInput.files[0];

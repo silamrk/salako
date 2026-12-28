@@ -336,6 +336,7 @@
     let joinedAt = 0;
     const roomPath = "rooms/salako_private";
 
+    // ----- HIZLI & HAFİF EFEKT MOTORU -----
     const canvas = document.getElementById("fx-canvas");
     const ctx = canvas.getContext("2d");
     let particles = [];
@@ -351,82 +352,86 @@
     function spawnEffect(type) {
       const w = canvas.width;
       const h = canvas.height;
-      const count = type === "snow" ? 65 : type === "tornado" ? 28 : 32;
+      const count = type === "snow" ? 30 : type === "tornado" ? 12 : 16;
 
       for (let i = 0; i < count; i++) {
         if (type === "snow") {
-          const isEmoji = Math.random() < 0.22;
+          const isEmoji = Math.random() < 0.25;
           particles.push({
             type: "snow",
             isEmoji,
             x: Math.random() * w,
-            y: -20 - Math.random() * (h * 0.5),
-            vx: (Math.random() - 0.5) * 0.9,
-            vy: 1.1 + Math.random() * 1.9,
-            size: isEmoji ? 14 + Math.random() * 12 : 2.5 + Math.random() * 4.5,
-            alpha: 0.45 + Math.random() * 0.55,
+            y: -20 - Math.random() * (h * 0.25),
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: 2.2 + Math.random() * 2.5,
+            size: isEmoji ? 16 + Math.random() * 10 : 3 + Math.random() * 3.5,
+            alpha: 0.65 + Math.random() * 0.35,
             sway: Math.random() * Math.PI * 2,
-            swaySpeed: 0.015 + Math.random() * 0.02,
+            swaySpeed: 0.03 + Math.random() * 0.02,
             life: 1,
-            decay: 0.002 + Math.random() * 0.0018
+            decay: 0.008 + Math.random() * 0.006
           });
         } else if (type === "fire") {
-          const isEmoji = Math.random() < 0.35;
+          const isEmoji = Math.random() < 0.4;
           particles.push({
             type: "fire",
             isEmoji,
             x: Math.random() * w,
-            y: h + 10 + Math.random() * 60,
-            vx: (Math.random() - 0.5) * 1.6,
-            vy: -(2.6 + Math.random() * 3.8),
-            size: isEmoji ? 20 + Math.random() * 18 : 3 + Math.random() * 5,
+            y: h + 10 + Math.random() * 40,
+            vx: (Math.random() - 0.5) * 1.8,
+            vy: -(4.0 + Math.random() * 4.5),
+            size: isEmoji ? 20 + Math.random() * 14 : 3.5 + Math.random() * 4,
             alpha: 1,
             life: 1,
-            decay: 0.007 + Math.random() * 0.006,
+            decay: 0.018 + Math.random() * 0.01,
             color: Math.random() < 0.5 ? "#ff6b1a" : "#ffd000"
           });
         } else if (type === "sun") {
           particles.push({
             type: "sun",
             x: Math.random() * w,
-            y: -40 - Math.random() * 160,
-            vx: (Math.random() - 0.5) * 1.1,
-            vy: 1.8 + Math.random() * 2.1,
-            size: 22 + Math.random() * 20,
+            y: -30 - Math.random() * 90,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: 3.2 + Math.random() * 2.6,
+            size: 22 + Math.random() * 14,
             rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.05,
+            vrot: (Math.random() - 0.5) * 0.07,
             alpha: 1,
             life: 1,
-            decay: 0.005 + Math.random() * 0.003
+            decay: 0.015 + Math.random() * 0.007
           });
         } else if (type === "tornado") {
           particles.push({
             type: "tornado",
-            x: -60 - Math.random() * 160,
+            x: -50 - Math.random() * 100,
             y: 60 + Math.random() * (h - 120),
-            vx: 4.5 + Math.random() * 4.5,
-            vy: (Math.random() - 0.5) * 1.4,
-            size: 22 + Math.random() * 22,
+            vx: 6.5 + Math.random() * 5.0,
+            vy: (Math.random() - 0.5) * 1.5,
+            size: 24 + Math.random() * 16,
             rot: Math.random() * Math.PI * 2,
-            vrot: 0.12 + Math.random() * 0.1,
+            vrot: 0.16 + Math.random() * 0.1,
             alpha: 0.95,
             life: 1,
-            decay: 0.005 + Math.random() * 0.004
+            decay: 0.015 + Math.random() * 0.007
           });
         } else if (type === "star" || type === "sparkle") {
           particles.push({
             type,
             x: Math.random() * w,
             y: Math.random() * (h * 0.85),
-            vx: (Math.random() - 0.5) * 0.7,
-            vy: (Math.random() - 0.5) * 0.7 - 0.4,
-            size: 16 + Math.random() * 20,
+            vx: (Math.random() - 0.5) * 1.0,
+            vy: (Math.random() - 0.5) * 1.0 - 0.6,
+            size: 18 + Math.random() * 16,
             pulse: Math.random() * Math.PI * 2,
             alpha: 1,
             life: 1,
-            decay: 0.008 + Math.random() * 0.006
+            decay: 0.02 + Math.random() * 0.01
           });
         }
+      }
+
+      if (particles.length > 120) {
+        particles = particles.slice(-120);
       }
       if (!rafId) animateFx();
     }
@@ -451,8 +456,6 @@
             ctx.fillText("❄️", p.x, p.y);
           } else {
             ctx.fillStyle = "#ffffff";
-            ctx.shadowColor = "#bae6fd";
-            ctx.shadowBlur = 8;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
             ctx.fill();
@@ -465,8 +468,6 @@
             ctx.fillText("🔥", p.x, p.y);
           } else {
             ctx.fillStyle = p.color;
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 12;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
             ctx.fill();
@@ -477,8 +478,6 @@
           p.rot += p.vrot;
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
-          ctx.shadowColor = "#fde047";
-          ctx.shadowBlur = 14;
           ctx.font = `${p.size}px serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -496,12 +495,10 @@
         } else if (p.type === "star" || p.type === "sparkle") {
           p.x += p.vx;
           p.y += p.vy;
-          p.pulse += 0.14;
+          p.pulse += 0.2;
           const sc = 0.75 + Math.sin(p.pulse) * 0.35;
           ctx.translate(p.x, p.y);
           ctx.scale(sc, sc);
-          ctx.shadowColor = "#fef08a";
-          ctx.shadowBlur = 12;
           ctx.font = `${p.size}px serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";

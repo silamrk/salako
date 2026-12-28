@@ -1,0 +1,10 @@
+{
+  "name": "salako",
+  "short_name": "salako",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e11",
+  "theme_color": "#0b0e11",
+  "icons": [{ "src": "icon.png", "sizes": "any", "type": "image/png" }]
+}

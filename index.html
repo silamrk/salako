@@ -1,701 +1,779 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="salako" />
-  <meta name="theme-color" content="#0b0e11" />
-  <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="apple-touch-icon" href="icon.png" />
-  <title>salako</title>
-  <style>
-    :root {
-      --bg: #0b0e11;
-      --panel: #12171d;
-      --panel-2: #182029;
-      --border: #26313d;
-      --text: #eef3f8;
-      --muted: #8b9bb0;
-      --green: #22c55e;
-      --blue: #2563eb;
-      --red: #ef4444;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      height: 100%;
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-    }
-
-    #fx-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 100;
-    }
-
-    .gate {
-      height: 100%;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: radial-gradient(circle at top, #18222d 0%, #0b0e11 65%);
-    }
-    .gate-card {
-      width: 100%;
-      max-width: 360px;
-      background: rgba(18, 23, 29, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 26px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 24px 60px rgba(0,0,0,.55);
-      backdrop-filter: blur(12px);
-    }
-    .gate-avatar {
-      width: 72px;
-      height: 72px;
-      border-radius: 18px;
-      object-fit: cover;
-      margin: 0 auto 2px;
-      border: 1px solid var(--border);
-      box-shadow: 0 8px 24px rgba(0,0,0,.4);
-    }
-    .gate-card h1 { font-size: 1.25rem; text-align: center; }
-    .gate-card p { color: var(--muted); font-size: 0.88rem; text-align: center; line-height: 1.4; }
-    label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 6px; }
-    input[type="text"], input[type="password"] {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input:focus { border-color: var(--blue); }
-    .error-msg {
-      color: var(--red);
-      font-size: 0.82rem;
-      text-align: center;
-      min-height: 1.1em;
-    }
-
-    button {
-      border: 0;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-weight: 600;
-      color: #fff;
-      cursor: pointer;
-      transition: transform .08s ease, opacity .15s ease;
-    }
-    button:active { transform: scale(0.96); }
-    .btn-primary { background: var(--blue); }
-    .btn-green { background: #16a34a; }
-    .btn-ghost {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .app {
-      display: none;
-      height: 100%;
-      flex-direction: column;
-      max-width: 820px;
-      margin: 0 auto;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-    }
-    .app.active { display: flex; }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
-      background: var(--panel-2);
-      border-bottom: 1px solid var(--border);
-    }
-    .top-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .top-avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .room-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .room-title { font-weight: 700; font-size: 0.98rem; }
-    .status-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #64748b;
-      transition: background .25s ease, box-shadow .25s ease;
-    }
-    .dot.online {
-      background: var(--green);
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
-    }
-    .top-actions button { padding: 7px 11px; font-size: 0.8rem; }
-
-    .messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .msg {
-      max-width: 80%;
-      padding: 10px 13px;
-      border-radius: 16px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      line-height: 1.42;
-      word-break: break-word;
-      font-size: 0.94rem;
-    }
-    .msg.mine {
-      align-self: flex-end;
-      background: rgba(37, 99, 235, 0.24);
-      border-color: rgba(59, 130, 246, 0.48);
-    }
-    .msg-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 0.7rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .msg img.chat-photo {
-      display: block;
-      max-width: 100%;
-      max-height: 280px;
-      border-radius: 10px;
-      margin-top: 4px;
-      cursor: pointer;
-    }
-
-    .fx-bar {
-      display: flex;
-      gap: 8px;
-      padding: 8px 12px;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .fx-bar::-webkit-scrollbar { display: none; }
-    .fx-bar button {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 7px 12px;
-      font-size: 1rem;
-      border-radius: 999px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .composer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-      background: var(--panel-2);
-      border-top: 1px solid var(--border);
-    }
-    .composer input[type="text"] { flex: 1; padding: 11px 13px; }
-    .photo-btn {
-      padding: 10px 12px;
-      font-size: 1.05rem;
-      flex-shrink: 0;
-    }
-    .send-btn { padding: 11px 15px; flex-shrink: 0; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="salako" />
+<meta name="theme-color" content="#0b0e11" />
+<link rel="icon" type="image/png" href="icon.png" />
+<link rel="apple-touch-icon" href="icon.png" />
+<link rel="manifest" href="manifest.json" />
+<title>salako</title>
+<style>
+:root{--bg:#0b0e11;--panel:#12171d;--panel-2:#182029;--border:#26313d;--text:#eef3f8;--muted:#8b9bb0;--green:#22c55e;--blue:#2563eb;--red:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+#fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100}
+.gate{height:100%;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at top,#18222d 0%,#0b0e11 65%)}
+.card{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:24px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.55);max-height:90dvh;overflow-y:auto}
+.gate-avatar{width:72px;height:72px;border-radius:18px;object-fit:cover;margin:0 auto}
+.card h1,.card h2{text-align:center;font-size:1.2rem}
+.card p{color:var(--muted);font-size:.88rem;text-align:center}
+input,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:1rem;outline:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--blue)}
+.error{color:var(--red);font-size:.82rem;text-align:center;min-height:1.1em}
+button{border:0;border-radius:12px;padding:11px 14px;font-weight:600;color:#fff;cursor:pointer;font-family:inherit}
+button:active{transform:scale(.96)}
+.primary{background:var(--blue)}
+.green{background:#16a34a}
+.ghost{background:var(--panel-2);border:1px solid var(--border);color:var(--text)}
+.app{display:none;height:100vh;height:100dvh;flex-direction:column;max-width:820px;margin:0 auto;background:var(--panel);border-inline:1px solid var(--border)}
+.app.active{display:flex}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--panel-2);border-bottom:1px solid var(--border)}
+.top-left{display:flex;align-items:center;gap:11px;min-width:0}
+.top-left img{width:38px;height:38px;border-radius:12px;object-fit:cover}
+.title{font-weight:700}
+.status{display:flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#64748b;flex-shrink:0}
+.dot.online{background:var(--green);box-shadow:0 0 8px var(--green)}
+.pin{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--panel-2);border-bottom:1px solid var(--border);font-size:.84rem;cursor:pointer}
+.pin span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pin button{padding:2px 8px}
+.messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px;display:flex;flex-direction:column;gap:10px;background-size:cover;background-position:center}
+.msg{flex-shrink:0;align-self:flex-start;max-width:80%;min-width:110px;padding:9px 12px;border-radius:16px;background:var(--panel-2);border:1px solid var(--border);line-height:1.42;word-break:break-word;white-space:pre-wrap;font-size:.94rem;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s;position:relative}
+.msg.mine{align-self:flex-end;background:#172c55;border-color:#2b508f}
+.msg.sys{align-self:center;font-size:.76rem;color:var(--muted);border-radius:999px;padding:4px 12px}
+.msg.flash{box-shadow:0 0 0 2px var(--green)}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:.7rem;color:var(--muted);margin-bottom:3px}
+.quote{border-left:3px solid var(--green);padding:3px 8px;margin-bottom:5px;font-size:.8rem;color:var(--muted);background:rgba(0,0,0,.2);border-radius:6px;cursor:pointer}
+.photo{display:block;max-width:100%;max-height:280px;border-radius:10px;margin-top:4px}
+.heart{position:absolute;right:8px;bottom:-9px;font-size:.85rem;background:var(--panel);border-radius:999px;padding:0 5px;border:1px solid var(--border)}
+.foot{font-size:.68rem;color:var(--muted);text-align:right;margin-top:3px}
+.typing{font-size:.78rem;color:var(--green);padding:4px 16px;background:var(--bg)}
+.reply-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:var(--bg);border-top:1px solid var(--border);font-size:.82rem}
+.reply-bar span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
+.reply-bar button{padding:4px 9px}
+.fx-bar{display:flex;gap:8px;padding:8px 12px;background:var(--bg);border-top:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.fx-bar button{background:var(--panel-2);border:1px solid var(--border);padding:7px 12px;border-radius:999px;flex-shrink:0}
+.composer{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel-2);border-top:1px solid var(--border)}
+.composer input{flex:1;min-width:0}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:16px;z-index:50}
+.viewer img{max-width:100%;max-height:90dvh;border-radius:10px}
+.board{width:min(100%,calc(62dvh * .75));aspect-ratio:3/4;background:#fff;border-radius:12px;touch-action:none;align-self:center}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.color{width:32px;height:32px;border-radius:50%;padding:0;border:2px solid var(--border)}
+.color.on{border-color:#fff;outline:2px solid var(--blue)}
+.xox{display:grid;grid-template-columns:repeat(3,80px);gap:8px;justify-content:center}
+.xox button{height:80px;font-size:2rem;background:var(--panel-2);border:1px solid var(--border)}
+.toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--border);padding:10px 16px;border-radius:12px;z-index:90;font-size:.85rem;width:max-content;max-width:90%;text-align:center}
+</style>
 </head>
 <body>
-  <canvas id="fx-canvas"></canvas>
+<canvas id="fx-canvas"></canvas>
 
-  <section class="gate" id="gate">
-    <form class="gate-card" id="join-form">
-      <img src="icon.png" alt="salako" class="gate-avatar" />
-      <h1>salako</h1>
-      <p>Buyur canim.</p>
+<section class="gate" id="gate">
+  <form class="card" id="join-form">
+    <img src="icon.png" alt="salako" class="gate-avatar" />
+    <h1>salako</h1>
+    <p>Buyur canim.</p>
+    <input id="nick" type="text" required maxlength="30" placeholder="adını yaz cnm" autocomplete="nickname" />
+    <input id="pw" type="password" required placeholder="Şifreyi yaz..." />
+    <div class="error" id="error-msg"></div>
+    <button class="green" type="submit">İçeri Gir</button>
+  </form>
+</section>
+
+<main class="app" id="app">
+  <header class="topbar">
+    <div class="top-left">
+      <img src="icon.png" alt="salako" />
       <div>
-        <label for="nick">Adın</label>
-        <input id="nick" type="text" required placeholder="adını yaz cnm" autocomplete="nickname" />
+        <div class="title">salako</div>
+        <div class="status"><span class="dot" id="dot"></span><span id="status">Bağlanıyor...</span></div>
       </div>
-      <div>
-        <label for="pw">Şifre</label>
-        <input id="pw" type="password" required placeholder="Şifreyi yaz..." />
-      </div>
-      <div class="error-msg" id="error-msg"></div>
-      <button class="btn-green" type="submit">İçeri Gir</button>
-    </form>
-  </section>
-
-  <main class="app" id="app">
-    <header class="topbar">
-      <div class="top-left">
-        <img src="icon.png" alt="salako" class="top-avatar" />
-        <div class="room-meta">
-          <div class="room-title">salako</div>
-          <div class="status-line">
-            <span class="dot" id="presence-dot"></span>
-            <span id="presence-text">Bağlanıyor...</span>
-          </div>
-        </div>
-      </div>
-      <div class="top-actions">
-        <button class="btn-ghost" id="leave-btn" type="button">Çık</button>
-      </div>
-    </header>
-
-    <section class="messages" id="messages"></section>
-
-    <div class="fx-bar" id="fx-bar">
-      <button type="button" data-fx="fire">🔥</button>
-      <button type="button" data-fx="sun">☀️</button>
-      <button type="button" data-fx="tornado">🌪️</button>
-      <button type="button" data-fx="star">⭐</button>
-      <button type="button" data-fx="sparkle">✨</button>
-      <button type="button" data-fx="snow">❄️</button>
     </div>
+    <button class="ghost" id="leave-btn" type="button">Çık</button>
+  </header>
+  <div class="pin" id="pin" hidden><span id="pin-text"></span><button class="ghost" id="unpin" type="button">✕</button></div>
+  <section class="messages" id="messages"></section>
+  <div class="typing" id="typing" hidden></div>
+  <div class="reply-bar" id="reply-bar" hidden><span id="reply-text"></span><button class="ghost" id="reply-cancel" type="button">✕</button></div>
+  <div class="fx-bar" id="fx-bar">
+    <button type="button" data-fx="fire">🔥</button>
+    <button type="button" data-fx="sun">☀️</button>
+    <button type="button" data-fx="tornado">🌪️</button>
+    <button type="button" data-fx="star">⭐</button>
+    <button type="button" data-fx="sparkle">✨</button>
+    <button type="button" data-fx="snow">❄️</button>
+  </div>
+  <form class="composer" id="msg-form">
+    <button type="button" class="ghost" id="menu-btn">＋</button>
+    <input id="msg-input" type="text" placeholder="Bir şey yaz..." autocomplete="off" maxlength="2000" />
+    <button class="primary" type="submit">Gönder</button>
+  </form>
+</main>
 
-    <form class="composer" id="msg-form">
-      <input type="file" id="photo-input" accept="image/*" hidden />
-      <button type="button" class="btn-ghost photo-btn" id="photo-btn" title="Fotoğraf gönder">📷</button>
-      <input id="msg-input" type="text" placeholder="Bir şey yaz..." autocomplete="off" />
-      <button class="btn-primary send-btn" type="submit">Gönder</button>
-    </form>
-  </main>
+<input type="file" id="file" accept="image/*" hidden />
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import {
-      getDatabase, ref, push, onChildAdded, onValue, set, onDisconnect, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+<div class="overlay" id="sheet" hidden><div class="card" id="sheet-card"></div></div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBZFl-v6XglLjeE86-D5L-bhQkNE6MbiAc",
-      authDomain: "chat-1b916.firebaseapp.com",
-      databaseURL: "https://chat-1b916-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "chat-1b916",
-      storageBucket: "chat-1b916.firebasestorage.app",
-      messagingSenderId: "601585009076",
-      appId: "1:601585009076:web:fc38df6556d9f67dba32e1"
+<div class="overlay viewer" id="viewer" hidden><img id="viewer-img" alt="Fotoğraf" /></div>
+
+<div class="overlay" id="capsule" hidden>
+  <form class="card" id="capsule-form">
+    <h2>💌 Zaman kapsülü</h2>
+    <textarea id="capsule-text" rows="4" required maxlength="2000" placeholder="Gelecekte okunacak mesaj..."></textarea>
+    <input id="capsule-date" type="datetime-local" required />
+    <button class="primary" type="submit">Kapsülü gönder</button>
+    <button class="ghost" type="button" data-close>Vazgeç</button>
+  </form>
+</div>
+
+<div class="overlay" id="draw" hidden>
+  <div class="card">
+    <canvas class="board" id="board" width="900" height="1200"></canvas>
+    <div class="row" id="colors"></div>
+    <div class="row">
+      <button class="ghost" type="button" id="draw-clear">🗑️ Temizle</button>
+      <button class="ghost" type="button" data-close>Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="xox" hidden>
+  <div class="card">
+    <h2>❌⭕ XOX</h2>
+    <p id="xox-info"></p>
+    <div class="xox" id="xox-grid"></div>
+    <button class="primary" type="button" id="xox-reset">Yeni oyun</button>
+    <button class="ghost" type="button" data-close>Kapat</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getDatabase, ref, push, set, update, remove, get, runTransaction, query, limitToLast,
+  onChildAdded, onChildChanged, onChildRemoved, onValue, onDisconnect, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBZFl-v6XglLjeE86-D5L-bhQkNE6MbiAc",
+  authDomain: "chat-1b916.firebaseapp.com",
+  databaseURL: "https://chat-1b916-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "chat-1b916",
+  storageBucket: "chat-1b916.firebasestorage.app",
+  messagingSenderId: "601585009076",
+  appId: "1:601585009076:web:fc38df6556d9f67dba32e1"
+};
+const ROOM_PASSWORD = "magic";
+const db = getDatabase(initializeApp(firebaseConfig));
+const R = (path) => ref(db, "rooms/salako_private/" + path);
+const $ = (id) => document.getElementById(id);
+const messagesEl = $("messages");
+const msgInput = $("msg-input");
+
+let me = "", meKey = "", joinedAt = 0;
+const msgs = new Map();      // id -> mesaj
+const els = new Map();       // id -> balon
+let seen = {}, online = [], lastSeen = {};
+let replyId = null, editId = null, pinId = null, pinData = null, stopPin = null;
+
+const keyOf = (name) => encodeURIComponent(name).replace(/\./g, "%2E");
+const safeImg = (s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s);
+const clock = (t) => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const full = (t) => new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const locked = (m) => m.type === "capsule" && Date.now() < m.openAt;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), 3000);
+}
+window.addEventListener("unhandledrejection", () => toast("Bir şeyler ters gitti, işlem yapılamadı."));
+
+function preview(m) {
+  if (!m) return "Silinmiş ya da eski mesaj";
+  if (m.type === "photo") return "📷 Fotoğraf";
+  if (m.type === "once") return "⏳ Tek seferlik fotoğraf";
+  if (locked(m)) return "💌 Kilitli kapsül";
+  return (m.text || "").slice(0, 80);
+}
+
+/* ---------- MESAJ ÇİZİMİ ---------- */
+function fill(box, id, m) {
+  box.textContent = "";
+  if (m.type === "sys") {
+    box.className = "msg sys";
+    box.textContent = m.text || "";
+    return;
+  }
+  box.className = "msg" + (m.sender === me ? " mine" : "");
+  const head = el("div", "head");
+  head.append(el("span", "", m.sender || "Anonim"), el("span", "", m.clientTime ? clock(m.clientTime) : ""));
+  box.append(head);
+
+  if (m.replyTo) {
+    const q = el("div", "quote", preview(msgs.get(m.replyTo)));
+    q.dataset.jump = m.replyTo;
+    box.append(q);
+  }
+
+  if (m.type === "photo" && safeImg(m.image)) {
+    const img = el("img", "photo");
+    const stick = nearBottom();
+    img.onload = () => { if (stick) toBottom(); };
+    img.src = m.image;
+    box.append(img);
+  } else if (m.type === "once") {
+    box.append(el("div", "", m.opened ? "⏳ Fotoğraf açıldı" : m.sender === me ? "⏳ Tek seferlik fotoğraf gönderildi" : "⏳ Görmek için dokun (tek sefer)"));
+  } else if (m.type === "capsule") {
+    box.append(el("div", "", locked(m) ? `💌 Kapsül kilitli\n${full(m.openAt)} tarihinde açılacak` : "💌 " + (m.text || "")));
+  } else {
+    box.append(el("div", "", m.text || ""));
+  }
+
+  if (m.edited) box.append(el("div", "foot", "düzenlendi"));
+  if (m.hearts) {
+    const n = Object.keys(m.hearts).length;
+    box.append(el("span", "heart", "💚" + (n > 1 ? " " + n : "")));
+  }
+}
+
+const nearBottom = () => messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 150;
+const toBottom = () => (messagesEl.scrollTop = messagesEl.scrollHeight);
+
+function refresh() {
+  els.forEach((box, id) => fill(box, id, msgs.get(id)));
+  drawSeen();
+}
+
+function drawSeen() {
+  messagesEl.querySelector(".seen")?.remove();
+  const mine = [...els.keys()].filter((id) => msgs.get(id).sender === me && msgs.get(id).type !== "sys");
+  const last = mine.at(-1);
+  if (!last) return;
+  const t = msgs.get(last).clientTime;
+  const read = Object.entries(seen).some(([k, v]) => k !== meKey && v >= t);
+  els.get(last).append(el("div", "foot seen", read ? "✓✓ görüldü" : "✓ gönderildi"));
+}
+
+function markSeen() {
+  if (!me || document.hidden) return;
+  let latest = 0;
+  msgs.forEach((m) => { if (m.sender !== me) latest = Math.max(latest, m.clientTime || 0); });
+  if (latest > (seen[meKey] || 0)) set(R("seen/" + meKey), latest);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { document.title = "salako"; markSeen(); }
+});
+
+/* ---------- DOKUNMA: kalp, yanıt, menü, fotoğraf ---------- */
+let touch = null, holdTimer, tapTimer, lastTap = { id: null, t: 0 };
+
+messagesEl.addEventListener("pointerdown", (e) => {
+  const box = e.target.closest(".msg:not(.sys)");
+  if (!box || e.button > 0) return;
+  touch = { box, id: box.dataset.id, x: e.clientX, y: e.clientY, dx: 0, moved: false, held: false, target: e.target };
+  holdTimer = setTimeout(() => { touch.held = true; openActions(touch.id); }, 500);
+});
+window.addEventListener("pointermove", (e) => {
+  if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { touch.moved = true; clearTimeout(holdTimer); }
+  if (touch.moved && Math.abs(dx) > Math.abs(dy)) {
+    touch.dx = Math.max(0, Math.min(dx, 90));
+    touch.box.style.transform = `translateX(${touch.dx}px)`;
+  }
+});
+function endTouch(cancelled) {
+  if (!touch) return;
+  clearTimeout(holdTimer);
+  const t = touch;
+  touch = null;
+  t.box.style.transform = "";
+  if (cancelled || t.held) return;
+  if (t.dx > 55) return startReply(t.id);
+  if (t.moved) return;
+  if (t.target.dataset.jump) return jump(t.target.dataset.jump);
+  const now = Date.now();
+  if (lastTap.id === t.id && now - lastTap.t < 300) {
+    clearTimeout(tapTimer);
+    lastTap = { id: null, t: 0 };
+    return toggleHeart(t.id);
+  }
+  lastTap = { id: t.id, t: now };
+  const m = msgs.get(t.id);
+  if (!m) return;
+  if (t.target.classList.contains("photo")) tapTimer = setTimeout(() => showPhoto(m.image), 300);
+  else if (m.type === "once" && !m.opened && m.sender !== me) tapTimer = setTimeout(() => openOnce(t.id), 300);
+}
+window.addEventListener("pointerup", () => endTouch(false));
+window.addEventListener("pointercancel", () => endTouch(true));
+messagesEl.addEventListener("contextmenu", (e) => e.preventDefault());
+
+function toggleHeart(id) {
+  const m = msgs.get(id);
+  if (!m) return;
+  set(R(`messages/${id}/hearts/${meKey}`), m.hearts?.[meKey] ? null : true);
+}
+function jump(id) {
+  const box = els.get(id);
+  if (!box) return toast("Bu mesaj artık ekranda yok.");
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+  box.classList.add("flash");
+  setTimeout(() => box.classList.remove("flash"), 1200);
+}
+function showPhoto(src) {
+  if (!safeImg(src)) return;
+  $("viewer-img").src = src;
+  $("viewer").hidden = false;
+}
+$("viewer").addEventListener("click", () => {
+  $("viewer").hidden = true;
+  $("viewer-img").removeAttribute("src");
+});
+const opening = new Set();
+async function openOnce(id) {
+  if (opening.has(id)) return;
+  opening.add(id);
+  try {
+    const snap = await get(R("once/" + id));
+    if (!snap.exists()) return toast("Bu fotoğraf artık yok.");
+    showPhoto(snap.val());
+    await remove(R("once/" + id));
+    await update(R("messages/" + id), { opened: true });
+  } finally {
+    opening.delete(id);
+  }
+}
+
+/* ---------- MENÜLER ---------- */
+function sheet(title, items) {
+  const card = $("sheet-card");
+  card.textContent = "";
+  card.append(el("h2", "", title));
+  [...items, ["Vazgeç", () => {}]].forEach(([label, action]) => {
+    const b = el("button", "ghost", label);
+    b.type = "button";
+    b.onclick = () => { $("sheet").hidden = true; action(); };
+    card.append(b);
+  });
+  $("sheet").hidden = false;
+}
+function openActions(id) {
+  const m = msgs.get(id);
+  if (!m) return;
+  const items = [
+    ["↩️ Yanıtla", () => startReply(id)],
+    ["💚 Kalp", () => toggleHeart(id)],
+    ["📌 Sabitle", () => set(R("pinned"), id)]
+  ];
+  if (m.sender === me && m.type === "chat") items.push(["✏️ Düzenle", () => startEdit(id)]);
+  if (m.sender === me) items.push(["🗑️ Herkesten sil", () => deleteMsg(id)]);
+  sheet("Mesaj", items);
+}
+async function deleteMsg(id) {
+  await remove(R("once/" + id));
+  await remove(R("messages/" + id));
+  if (pinId === id) await remove(R("pinned"));
+}
+function startReply(id) {
+  cancelBar();
+  replyId = id;
+  $("reply-text").textContent = "↩️ " + preview(msgs.get(id));
+  $("reply-bar").hidden = false;
+  msgInput.focus();
+}
+function startEdit(id) {
+  cancelBar();
+  editId = id;
+  msgInput.value = msgs.get(id).text || "";
+  $("reply-text").textContent = "✏️ Mesajı düzenliyorsun";
+  $("reply-bar").hidden = false;
+  msgInput.focus();
+}
+function cancelBar() {
+  if (editId) msgInput.value = "";
+  replyId = editId = null;
+  $("reply-bar").hidden = true;
+}
+$("reply-cancel").onclick = cancelBar;
+document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => (b.closest(".overlay").hidden = true)));
+
+$("menu-btn").onclick = () => sheet("Ekle", [
+  ["📷 Fotoğraf", () => pick("photo")],
+  ["⏳ Tek seferlik fotoğraf", () => pick("once")],
+  ["💌 Zaman kapsülü", () => ($("capsule").hidden = false)],
+  ["✏️ Çizim tahtası", () => ($("draw").hidden = false)],
+  ["❌⭕ XOX", () => ($("xox").hidden = false)],
+  ["🖌️ Arka planı değiştir", () => pick("background")],
+  ["🚫 Arka planı kaldır", removeBackground],
+  ["🔔 Bildirimleri aç", askNotify]
+]);
+
+/* ---------- GÖNDERME ---------- */
+function send(data) {
+  return push(R("messages"), { sender: me, clientTime: Date.now(), createdAt: serverTimestamp(), ...data });
+}
+let typingTimer, typingRef;
+function stopTyping() {
+  clearTimeout(typingTimer);
+  if (typingRef) remove(typingRef);
+}
+msgInput.addEventListener("input", () => {
+  if (!msgInput.value) return stopTyping();
+  set(typingRef, me);
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(stopTyping, 2000);
+});
+$("msg-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = msgInput.value.trim();
+  if (!text) return;
+  const editing = editId, reply = replyId;
+  msgInput.value = "";
+  replyId = editId = null;
+  $("reply-bar").hidden = true;
+  stopTyping();
+  try {
+    if (editing) {
+      if (msgs.has(editing)) await update(R("messages/" + editing), { text, edited: true });
+    } else {
+      await send({ type: "chat", text, ...(reply && { replyTo: reply }) });
+    }
+  } catch {
+    msgInput.value = text;
+    toast("Mesaj gönderilemedi.");
+  }
+});
+$("capsule-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const openAt = new Date($("capsule-date").value).getTime();
+  if (!(openAt > Date.now())) return toast("İleri bir tarih seç.");
+  await send({ type: "capsule", text: $("capsule-text").value.trim(), openAt });
+  e.target.reset();
+  $("capsule").hidden = true;
+});
+let shownLocked = 0;
+setInterval(() => {
+  const n = [...msgs.values()].filter(locked).length;
+  if (n !== shownLocked) { shownLocked = n; refresh(); showPin(); }
+}, 5000);
+
+/* ---------- FOTOĞRAF & ARKA PLAN ---------- */
+let pickMode = "photo";
+function pick(mode) { pickMode = mode; $("file").click(); }
+function shrink(file, max, quality) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = el("canvas");
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", quality));
     };
-
-    const ROOM_PASSWORD = "magic";
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    const gate = document.getElementById("gate");
-    const appEl = document.getElementById("app");
-    const joinForm = document.getElementById("join-form");
-    const errorMsg = document.getElementById("error-msg");
-    const msgForm = document.getElementById("msg-form");
-    const msgInput = document.getElementById("msg-input");
-    const messagesEl = document.getElementById("messages");
-    const presenceDot = document.getElementById("presence-dot");
-    const presenceText = document.getElementById("presence-text");
-    const photoBtn = document.getElementById("photo-btn");
-    const photoInput = document.getElementById("photo-input");
-    const leaveBtn = document.getElementById("leave-btn");
-
-    let currentNick = "";
-    let joinedAt = 0;
-    const roomPath = "rooms/salako_private";
-
-    // ----- DENGELİ (~4-6 sn) & HAFİF EFEKT MOTORU -----
-    const canvas = document.getElementById("fx-canvas");
-    const ctx = canvas.getContext("2d");
-    let particles = [];
-    let rafId = null;
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+$("file").addEventListener("change", async () => {
+  const file = $("file").files[0];
+  $("file").value = "";
+  if (!file) return;
+  toast("Yükleniyor...");
+  try {
+    if (pickMode === "background") {
+      await set(R("background"), { image: await shrink(file, 1280, 0.65), by: me });
+      await send({ type: "sys", text: `🖌️ ${me} arka planı değiştirdi` });
+    } else if (pickMode === "once") {
+      const image = await shrink(file, 1000, 0.72);
+      const msgRef = push(R("messages"));
+      await set(R("once/" + msgRef.key), image);
+      await set(msgRef, { type: "once", sender: me, clientTime: Date.now(), createdAt: serverTimestamp() });
+    } else {
+      await send({ type: "photo", image: await shrink(file, 1000, 0.72) });
     }
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
+  } catch {
+    toast("Fotoğraf gönderilemedi.");
+  }
+});
+async function removeBackground() {
+  await remove(R("background"));
+  await send({ type: "sys", text: `${me} arka planı kaldırdı` });
+}
 
-    function spawnEffect(type) {
-      const w = canvas.width;
-      const h = canvas.height;
-      const count = type === "snow" ? 42 : type === "tornado" ? 16 : 22;
+/* ---------- ÇİZİM TAHTASI ---------- */
+const board = $("board"), bctx = board.getContext("2d");
+let pen = "#111111", stroke = null;
+["#111111", "#ef4444", "#22c55e", "#2563eb", "#ec4899", "#facc15", "#ffffff"].forEach((color, i) => {
+  const b = el("button", "color" + (i === 0 ? " on" : ""));
+  b.type = "button";
+  b.style.background = color;
+  b.title = color === "#ffffff" ? "Silgi" : "Renk";
+  b.onclick = () => {
+    pen = color;
+    document.querySelectorAll(".color").forEach((c) => c.classList.toggle("on", c === b));
+  };
+  $("colors").append(b);
+});
+function paint(s) {
+  if (!Array.isArray(s?.p) || s.p.length < 2) return;
+  bctx.strokeStyle = s.c;
+  bctx.lineWidth = s.w;
+  bctx.lineCap = bctx.lineJoin = "round";
+  bctx.beginPath();
+  bctx.moveTo(s.p[0], s.p[1]);
+  for (let i = 0; i < s.p.length; i += 2) bctx.lineTo(s.p[i], s.p[i + 1]);
+  bctx.stroke();
+}
+function point(e) {
+  const r = board.getBoundingClientRect();
+  return [Math.round((e.clientX - r.left) * 900 / r.width), Math.round((e.clientY - r.top) * 1200 / r.height)];
+}
+function flush() {
+  if (!stroke || stroke.p.length < 2) return;
+  push(R("draw"), { c: stroke.c, w: stroke.w, p: stroke.p });
+  stroke.p = stroke.p.slice(-2);
+  stroke.at = Date.now();
+}
+board.addEventListener("pointerdown", (e) => {
+  board.setPointerCapture(e.pointerId);
+  stroke = { c: pen, w: pen === "#ffffff" ? 45 : 9, p: point(e), at: Date.now() };
+  paint(stroke);
+});
+board.addEventListener("pointermove", (e) => {
+  if (!stroke) return;
+  stroke.p.push(...point(e));
+  paint(stroke);
+  if (Date.now() - stroke.at > 100) flush();
+});
+["pointerup", "pointercancel"].forEach((n) => board.addEventListener(n, () => { flush(); stroke = null; }));
+$("draw-clear").onclick = () => sheet("Çizim ikinizden de silinsin mi?", [["Evet, temizle", () => remove(R("draw"))]]);
+$("sheet").style.zIndex = 60;
 
-      for (let i = 0; i < count; i++) {
-        if (type === "snow") {
-          const isEmoji = Math.random() < 0.25;
-          particles.push({
-            type: "snow",
-            isEmoji,
-            x: Math.random() * w,
-            y: -20 - Math.random() * (h * 0.45),
-            vx: (Math.random() - 0.5) * 0.8,
-            vy: 1.3 + Math.random() * 1.4,
-            size: isEmoji ? 16 + Math.random() * 10 : 3 + Math.random() * 3.5,
-            alpha: 0.65 + Math.random() * 0.35,
-            sway: Math.random() * Math.PI * 2,
-            swaySpeed: 0.02 + Math.random() * 0.015,
-            life: 1,
-            decay: 0.0032 + Math.random() * 0.0018
-          });
-        } else if (type === "fire") {
-          const isEmoji = Math.random() < 0.38;
-          particles.push({
-            type: "fire",
-            isEmoji,
-            x: Math.random() * w,
-            y: h + 10 + Math.random() * 60,
-            vx: (Math.random() - 0.5) * 1.4,
-            vy: -(2.1 + Math.random() * 2.2),
-            size: isEmoji ? 20 + Math.random() * 14 : 3.5 + Math.random() * 4,
-            alpha: 1,
-            life: 1,
-            decay: 0.0042 + Math.random() * 0.0022,
-            color: Math.random() < 0.5 ? "#ff6b1a" : "#ffd000"
-          });
-        } else if (type === "sun") {
-          particles.push({
-            type: "sun",
-            x: Math.random() * w,
-            y: -30 - Math.random() * 140,
-            vx: (Math.random() - 0.5) * 1.0,
-            vy: 1.6 + Math.random() * 1.4,
-            size: 22 + Math.random() * 14,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.05,
-            alpha: 1,
-            life: 1,
-            decay: 0.0035 + Math.random() * 0.0018
-          });
-        } else if (type === "tornado") {
-          particles.push({
-            type: "tornado",
-            x: -60 - Math.random() * 140,
-            y: 60 + Math.random() * (h - 120),
-            vx: 3.2 + Math.random() * 2.4,
-            vy: (Math.random() - 0.5) * 1.1,
-            size: 24 + Math.random() * 16,
-            rot: Math.random() * Math.PI * 2,
-            vrot: 0.11 + Math.random() * 0.07,
-            alpha: 0.95,
-            life: 1,
-            decay: 0.0034 + Math.random() * 0.0016
-          });
-        } else if (type === "star" || type === "sparkle") {
-          particles.push({
-            type,
-            x: Math.random() * w,
-            y: Math.random() * (h * 0.85),
-            vx: (Math.random() - 0.5) * 0.7,
-            vy: (Math.random() - 0.5) * 0.7 - 0.35,
-            size: 18 + Math.random() * 16,
-            pulse: Math.random() * Math.PI * 2,
-            alpha: 1,
-            life: 1,
-            decay: 0.0045 + Math.random() * 0.0022
-          });
-        }
-      }
+/* ---------- XOX ---------- */
+let game = null;
+const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const winner = (b) => { const w = WINS.find(([a, c, d]) => b[a] !== "-" && b[a] === b[c] && b[a] === b[d]); return w ? b[w[0]] : null; };
+for (let i = 0; i < 9; i++) {
+  const b = el("button");
+  b.type = "button";
+  b.onclick = () => move(i);
+  $("xox-grid").append(b);
+}
+function move(i) {
+  runTransaction(R("game"), (cur) => {
+    const g = cur || { board: "---------", turn: "X" };
+    const side = g.turn;
+    const seat = side === "X" ? "x" : "o";
+    if (winner(g.board) || g.board[i] !== "-") return;
+    if (g[seat] && g[seat] !== me) return;
+    if (!g[seat] && (g.x === me || g.o === me)) return;
+    g[seat] = me;
+    g.board = g.board.slice(0, i) + side + g.board.slice(i + 1);
+    g.turn = side === "X" ? "O" : "X";
+    return g;
+  });
+}
+function drawGame() {
+  const g = game || { board: "---------", turn: "X" };
+  [...$("xox-grid").children].forEach((b, i) => (b.textContent = g.board[i] === "X" ? "❌" : g.board[i] === "O" ? "⭕" : ""));
+  const w = winner(g.board);
+  const name = (s) => (s === "X" ? g.x : g.o) || "rakip";
+  $("xox-info").textContent = w ? `🎉 ${name(w)} kazandı!` : !g.board.includes("-") ? "Berabere!" : `Sıra: ${g.turn === "X" ? "❌" : "⭕"} ${name(g.turn)}`;
+}
+$("xox-reset").onclick = () => remove(R("game"));
 
-      if (particles.length > 140) {
-        particles = particles.slice(-140);
-      }
-      if (!rafId) animateFx();
-    }
+/* ---------- BİLDİRİM ---------- */
+let swReg = null;
+navigator.serviceWorker?.register("sw.js").then((r) => (swReg = r)).catch(() => {});
+async function askNotify() {
+  if (!("Notification" in window)) return toast("Bu tarayıcı bildirimi desteklemiyor.");
+  const p = await Notification.requestPermission();
+  toast(p === "granted" ? "Bildirimler açık 🔔" : "Bildirime izin verilmedi.");
+}
+function notify(m) {
+  if (!document.hidden || m.sender === me) return;
+  document.title = "💬 yeni mesaj - salako";
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const options = { body: preview(m), icon: "icon.png", tag: "salako" };
+  if (swReg?.active) swReg.showNotification(m.sender || "salako", options);
+  else { try { new Notification(m.sender || "salako", options); } catch {} }
+}
 
-    function animateFx() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const next = [];
+/* ---------- DURUM: çevrimiçi, son görülme, yazıyor ---------- */
+function drawStatus() {
+  const others = online.filter((n) => n !== me);
+  $("dot").classList.toggle("online", others.length > 0);
+  if (others.length) return ($("status").textContent = others.join(", ") + " çevrimiçi");
+  const last = Object.values(lastSeen).filter((u) => u.name !== me && u.at).sort((a, b) => b.at - a.at)[0];
+  $("status").textContent = last ? `${last.name} son görülme: ${full(last.at)}` : "Bekleniyor...";
+}
+function showPin() {
+  if (pinId && pinData) {
+    $("pin-text").textContent = "📌 " + preview(pinData);
+    $("pin").hidden = false;
+  } else $("pin").hidden = true;
+}
+$("pin").onclick = (e) => {
+  if (e.target.id === "unpin") return remove(R("pinned"));
+  if (els.has(pinId)) jump(pinId);
+  else if (pinData?.type === "photo") showPhoto(pinData.image);
+  else toast(preview(pinData));
+};
 
-      for (const p of particles) {
-        p.life -= p.decay;
-        if (p.life <= 0) continue;
+/* ---------- GİRİŞ ---------- */
+function start() {
+  const clientId = meKey + "_" + Math.random().toString(36).slice(2, 8);
+  const presenceRef = R("presence/" + clientId);
+  typingRef = R("typing/" + clientId);
 
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha * p.life);
+  onValue(ref(db, ".info/connected"), async (snap) => {
+    if (snap.val() !== true) { $("status").textContent = "Bağlanıyor..."; return; }
+    await onDisconnect(presenceRef).remove();
+    await onDisconnect(typingRef).remove();
+    await onDisconnect(R("lastSeen/" + meKey)).set({ name: me, at: serverTimestamp() });
+    set(presenceRef, { name: me });
+    set(R("lastSeen/" + meKey), { name: me, at: serverTimestamp() });
+    drawStatus();
+  });
+  onValue(R("presence"), (s) => {
+    online = [...new Set(Object.values(s.val() || {}).map((u) => u.name))];
+    drawStatus();
+  });
+  onValue(R("lastSeen"), (s) => { lastSeen = s.val() || {}; drawStatus(); });
+  onValue(R("typing"), (s) => {
+    const names = [...new Set(Object.values(s.val() || {}))].filter((n) => n !== me);
+    $("typing").textContent = names.join(", ") + " yazıyor...";
+    $("typing").hidden = names.length === 0;
+  });
+  onValue(R("seen"), (s) => { seen = s.val() || {}; drawSeen(); markSeen(); });
 
-        if (p.type === "snow") {
-          p.sway += p.swaySpeed;
-          p.x += p.vx + Math.sin(p.sway) * 0.8;
-          p.y += p.vy;
-          if (p.isEmoji) {
-            ctx.font = `${p.size}px serif`;
-            ctx.fillText("❄️", p.x, p.y);
-          } else {
-            ctx.fillStyle = "#ffffff";
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (p.type === "fire") {
-          p.x += p.vx + Math.sin(p.y * 0.04) * 0.7;
-          p.y += p.vy;
-          if (p.isEmoji) {
-            ctx.font = `${p.size}px serif`;
-            ctx.fillText("🔥", p.x, p.y);
-          } else {
-            ctx.fillStyle = p.color;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (p.type === "sun") {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vrot;
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.font = `${p.size}px serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("☀️", 0, 0);
-        } else if (p.type === "tornado") {
-          p.x += p.vx;
-          p.y += p.vy + Math.sin(p.x * 0.03) * 1.4;
-          p.rot += p.vrot;
-          ctx.translate(p.x, p.y);
-          ctx.rotate(Math.sin(p.rot) * 0.25);
-          ctx.font = `${p.size}px serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("🌪️", 0, 0);
-        } else if (p.type === "star" || p.type === "sparkle") {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.pulse += 0.2;
-          const sc = 0.75 + Math.sin(p.pulse) * 0.35;
-          ctx.translate(p.x, p.y);
-          ctx.scale(sc, sc);
-          ctx.font = `${p.size}px serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(p.type === "star" ? "⭐" : "✨", 0, 0);
-        }
+  const list = query(R("messages"), limitToLast(200));
+  onChildAdded(list, (s) => {
+    const m = s.val();
+    const stick = nearBottom() || m.sender === me;
+    msgs.set(s.key, m);
+    const box = el("div");
+    box.dataset.id = s.key;
+    fill(box, s.key, m);
+    els.set(s.key, box);
+    messagesEl.append(box);
+    const fresh = (m.clientTime || 0) >= joinedAt - 2000;
+    if (stick || !fresh) toBottom();
+    drawSeen();
+    markSeen();
+    if (!fresh) return;
+    notify(m);
+    if (m.type === "fx") spawnEffect(m.fx);
+    else if (m.type === "chat") detect(m.text).forEach(spawnEffect);
+  });
+  onChildChanged(list, (s) => { msgs.set(s.key, s.val()); refresh(); });
+  onChildRemoved(list, (s) => {
+    els.get(s.key)?.remove();
+    els.delete(s.key);
+    msgs.delete(s.key);
+    if (replyId === s.key || editId === s.key) cancelBar();
+    refresh();
+  });
 
-        ctx.restore();
-        next.push(p);
-      }
+  onValue(R("pinned"), (s) => {
+    stopPin?.();
+    stopPin = null;
+    pinId = s.val();
+    pinData = null;
+    showPin();
+    if (pinId) stopPin = onValue(R("messages/" + pinId), (m) => { pinData = m.val(); showPin(); });
+  });
+  onValue(R("background"), (s) => {
+    const image = s.val()?.image;
+    messagesEl.style.backgroundImage = safeImg(image)
+      ? `linear-gradient(rgba(11,14,17,.45),rgba(11,14,17,.45)),url("${image}")` : "";
+  });
+  onChildAdded(R("draw"), (s) => paint(s.val()));
+  onChildRemoved(R("draw"), () => bctx.clearRect(0, 0, 900, 1200));
+  onValue(R("game"), (s) => { game = s.val(); drawGame(); });
+}
 
-      particles = next;
-      if (particles.length > 0) {
-        rafId = requestAnimationFrame(animateFx);
-      } else {
-        rafId = null;
-      }
-    }
+try { $("nick").value = localStorage.getItem("salako_nick") || ""; } catch {}
 
-    function detectEffectsFromText(text) {
-      if (!text) return [];
-      const found = [];
-      if (text.includes("🔥")) found.push("fire");
-      if (text.includes("☀️") || text.includes("☀")) found.push("sun");
-      if (text.includes("🌪")) found.push("tornado");
-      if (text.includes("⭐")) found.push("star");
-      if (text.includes("✨")) found.push("sparkle");
-      if (text.includes("❄️") || text.includes("❄")) found.push("snow");
-      return found;
-    }
+$("join-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (me) return;
+  const nick = $("nick").value.trim();
+  if ($("pw").value.trim().toLowerCase() !== ROOM_PASSWORD) return ($("error-msg").textContent = "Yanlış şifre.");
+  if (!nick) return ($("error-msg").textContent = "Adını yaz.");
+  me = nick;
+  meKey = keyOf(nick);
+  joinedAt = Date.now();
+  try { localStorage.setItem("salako_nick", nick); } catch {}
+  $("pw").value = "";
+  $("gate").style.display = "none";
+  $("app").classList.add("active");
+  start();
+});
+$("leave-btn").onclick = () => location.reload();
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
+/* ---------- EFEKTLER ---------- */
+const canvas = $("fx-canvas"), ctx = canvas.getContext("2d");
+let particles = [], raf = null;
+const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+addEventListener("resize", resize);
+resize();
+const EMOJI = { fire: "🔥", sun: "☀️", tornado: "🌪️", star: "⭐", sparkle: "✨", snow: "❄️" };
+const rnd = (a, b) => a + Math.random() * (b - a);
 
-    function renderMessage(data) {
-      const item = document.createElement("div");
-      item.className = "msg" + (data.sender === currentNick ? " mine" : "");
-      const time = data.clientTime
-        ? new Date(data.clientTime).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-        : "";
-      let bodyHtml = "";
-      if (data.type === "photo" && data.image) {
-        bodyHtml = `<img src="${data.image}" class="chat-photo" alt="Fotoğraf" />`;
-      } else {
-        bodyHtml = `<div>${escapeHtml(data.text || "")}</div>`;
-      }
-      item.innerHTML = `
-        <div class="msg-head">
-          <span>${escapeHtml(data.sender || "Anonim")}</span>
-          <span>${time}</span>
-        </div>
-        ${bodyHtml}
-      `;
-      messagesEl.appendChild(item);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    function setupPresence() {
-      const clientId = `${currentNick}_${Math.random().toString(36).slice(2, 8)}`;
-      const myPresenceRef = ref(db, `${roomPath}/presence/${clientId}`);
-      const allPresenceRef = ref(db, `${roomPath}/presence`);
-      const connectedRef = ref(db, ".info/connected");
-
-      onValue(connectedRef, (snap) => {
-        if (snap.val() === true) {
-          set(myPresenceRef, { name: currentNick, online: true, at: serverTimestamp() });
-          onDisconnect(myPresenceRef).remove();
-        }
-      });
-
-      onValue(allPresenceRef, (snap) => {
-        const val = snap.val() || {};
-        const names = [...new Set(Object.values(val).map(u => u.name).filter(Boolean))];
-        const others = names.filter(n => n !== currentNick);
-
-        presenceDot.classList.add("online");
-        if (others.length > 0) {
-          presenceText.textContent = `${others.join(", ")} çevrimiçi`;
-        } else {
-          presenceText.textContent = "Çevrimiçi (bekleniyor)";
-        }
-      });
-    }
-
-    joinForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const nick = document.getElementById("nick").value.trim();
-      const pw = document.getElementById("pw").value.trim().toLowerCase();
-
-      if (pw !== ROOM_PASSWORD) {
-        errorMsg.textContent = "Yanlış şifre.";
-        return;
-      }
-
-      errorMsg.textContent = "";
-      currentNick = nick || "Anonim";
-      joinedAt = Date.now();
-
-      gate.style.display = "none";
-      appEl.classList.add("active");
-      messagesEl.innerHTML = "";
-
-      setupPresence();
-
-      const msgRef = ref(db, `${roomPath}/messages`);
-      onChildAdded(msgRef, (snap) => {
-        const val = snap.val();
-        if (!val) return;
-        renderMessage(val);
-
-        if ((val.clientTime || 0) >= joinedAt - 2000) {
-          if (val.type === "fx" && val.fx) {
-            spawnEffect(val.fx);
-          } else {
-            const list = detectEffectsFromText(val.text);
-            list.forEach(fx => spawnEffect(fx));
-          }
-        }
-      });
-    });
-
-    msgForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const text = msgInput.value.trim();
-      if (!text) return;
-
-      await push(ref(db, `${roomPath}/messages`), {
-        type: "chat",
-        sender: currentNick,
-        text,
-        clientTime: Date.now(),
-        createdAt: serverTimestamp()
-      });
-      msgInput.value = "";
-    });
-
-    const fxLabels = {
-      fire: "🔥 Ateş gönderdi",
-      sun: "☀️ Güneş gönderdi",
-      tornado: "🌪️ Hortum gönderdi",
-      star: "⭐ Yıldız gönderdi",
-      sparkle: "✨ Parıltı gönderdi",
-      snow: "❄️ Kar yağdırdı"
-    };
-
-    document.getElementById("fx-bar").addEventListener("click", async (e) => {
-      const btn = e.target.closest("button[data-fx]");
-      if (!btn) return;
-      const fx = btn.dataset.fx;
-      spawnEffect(fx);
-      await push(ref(db, `${roomPath}/messages`), {
-        type: "fx",
-        fx,
-        sender: currentNick,
-        text: fxLabels[fx] || "Efekt gönderdi",
-        clientTime: Date.now(),
-        createdAt: serverTimestamp()
-      });
-    });
-
-    photoBtn.addEventListener("click", () => photoInput.click());
-    photoInput.addEventListener("change", () => {
-      const file = photoInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = async () => {
-          const maxW = 800;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxW) {
-            h = Math.round((h * maxW) / w);
-            w = maxW;
-          }
-          const c = document.createElement("canvas");
-          c.width = w;
-          c.height = h;
-          c.getContext("2d").drawImage(img, 0, 0, w, h);
-          const dataUrl = c.toDataURL("image/jpeg", 0.72);
-          await push(ref(db, `${roomPath}/messages`), {
-            type: "photo",
-            sender: currentNick,
-            image: dataUrl,
-            clientTime: Date.now(),
-            createdAt: serverTimestamp()
-          });
-          photoInput.value = "";
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    leaveBtn.addEventListener("click", () => location.reload());
-  </script>
+function spawnEffect(type) {
+  if (!EMOJI[type]) return;
+  const w = canvas.width, h = canvas.height;
+  for (let i = 0; i < (type === "snow" ? 40 : 20); i++) {
+    const p = { type, x: rnd(0, w), y: rnd(0, h), vx: rnd(-0.5, 0.5), vy: rnd(-0.6, 0.2), size: rnd(18, 34), life: 1, decay: rnd(0.0035, 0.0055) };
+    if (type === "snow" || type === "sun") { p.y = rnd(-h * 0.4, -20); p.vy = rnd(1.4, 2.8); }
+    if (type === "fire") { p.y = h + rnd(10, 70); p.vy = -rnd(2.1, 4.3); }
+    if (type === "tornado") { p.x = rnd(-200, -60); p.vx = rnd(3.2, 5.6); }
+    particles.push(p);
+  }
+  particles = particles.slice(-140);
+  if (!raf) animate();
+}
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter((p) => (p.life -= p.decay) > 0);
+  for (const p of particles) {
+    p.x += p.vx + (p.type === "snow" ? Math.sin(p.y * 0.03) * 0.7 : 0);
+    p.y += p.vy + (p.type === "tornado" ? Math.sin(p.x * 0.03) * 1.4 : 0);
+    ctx.globalAlpha = Math.min(1, p.life * 1.5);
+    ctx.font = `${p.size}px serif`;
+    ctx.fillText(EMOJI[p.type], p.x, p.y);
+  }
+  raf = particles.length ? requestAnimationFrame(animate) : null;
+}
+function detect(text = "") {
+  return Object.entries(EMOJI).filter(([, e]) => text.includes(e.replace("\uFE0F", ""))).map(([k]) => k);
+}
+const LABELS = { fire: "🔥 Ateş gönderdi", sun: "☀️ Güneş gönderdi", tornado: "🌪️ Hortum gönderdi", star: "⭐ Yıldız gönderdi", sparkle: "✨ Parıltı gönderdi", snow: "❄️ Kar yağdırdı" };
+$("fx-bar").addEventListener("click", (e) => {
+  const fx = e.target.closest("button[data-fx]")?.dataset.fx;
+  if (fx) send({ type: "fx", fx, text: LABELS[fx] });
+});
+</script>
 </body>
 </html>

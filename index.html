@@ -42,7 +42,7 @@ button:active{transform:scale(.96)}
 .pin{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--panel-2);border-bottom:1px solid var(--border);font-size:.84rem;cursor:pointer}
 .pin span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pin button{padding:2px 8px}
-.messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px;display:flex;flex-direction:column;gap:10px;background-size:cover;background-position:center}
+.messages{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px;display:flex;flex-direction:column;gap:10px;background-size:cover;background-position:center}
 .msg{flex-shrink:0;align-self:flex-start;max-width:80%;min-width:110px;padding:9px 12px;border-radius:16px;background:var(--panel-2);border:1px solid var(--border);line-height:1.42;word-break:break-word;white-space:pre-wrap;font-size:.94rem;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s;position:relative}
 .msg.mine{align-self:flex-end;background:#172c55;border-color:#2b508f}
 .msg.sys{align-self:center;font-size:.76rem;color:var(--muted);border-radius:999px;padding:4px 12px}
@@ -68,6 +68,9 @@ button:active{transform:scale(.96)}
 .color.on{border-color:#fff;outline:2px solid var(--blue)}
 .xox{display:grid;grid-template-columns:repeat(3,80px);gap:8px;justify-content:center}
 .xox button{height:80px;font-size:2rem;background:var(--panel-2);border:1px solid var(--border)}
+.older{align-self:center;flex-shrink:0;font-size:.8rem}
+.cap{border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:.9rem;white-space:pre-wrap;word-break:break-word;flex-shrink:0}
+.cap small{color:var(--muted)}
 .toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--border);padding:10px 16px;border-radius:12px;z-index:90;font-size:.85rem;width:max-content;max-width:90%;text-align:center}
 </style>
 </head>
@@ -95,10 +98,10 @@ button:active{transform:scale(.96)}
         <div class="status" id="status-line" hidden><span class="dot" id="dot"></span><span id="status"></span></div>
       </div>
     </div>
-    <button class="ghost" id="leave-btn" type="button">Çık</button>
+    <div class="row"><button class="ghost" id="caps-btn" type="button">💌</button><button class="ghost" id="leave-btn" type="button">Çık</button></div>
   </header>
   <div class="pin" id="pin" hidden><span id="pin-text"></span><button class="ghost" id="unpin" type="button">✕</button></div>
-  <section class="messages" id="messages"></section>
+  <section class="messages" id="messages"><button type="button" class="ghost older" id="older" hidden>⬆️ Eski mesajları yükle</button></section>
   <div class="typing" id="typing" hidden></div>
   <div class="reply-bar" id="reply-bar" hidden><span id="reply-text"></span><button class="ghost" id="reply-cancel" type="button">✕</button></div>
   <div class="fx-bar" id="fx-bar">
@@ -132,6 +135,15 @@ button:active{transform:scale(.96)}
   </form>
 </div>
 
+<div class="overlay" id="caps" hidden>
+  <div class="card">
+    <h2>💌 Zaman kapsülleri</h2>
+    <div id="caps-list" style="display:contents"></div>
+    <button class="primary" type="button" id="caps-new">＋ Yeni kapsül</button>
+    <button class="ghost" type="button" data-close>Kapat</button>
+  </div>
+</div>
+
 <div class="overlay" id="draw" hidden>
   <div class="card">
     <canvas class="board" id="board" width="900" height="1200"></canvas>
@@ -158,8 +170,9 @@ button:active{transform:scale(.96)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {
-  getDatabase, ref, push, set, update, remove, get, runTransaction, query, limitToLast,
-  onChildAdded, onChildChanged, onChildRemoved, onValue, onDisconnect, serverTimestamp
+  getDatabase, ref, push, set, update, remove, get, runTransaction,
+  onChildAdded, onChildChanged, onChildRemoved, onValue, onDisconnect, serverTimestamp,
+  query, orderByKey, limitToLast, endBefore
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -188,7 +201,6 @@ const keyOf = (name) => encodeURIComponent(name).replace(/\./g, "%2E");
 const safeImg = (s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s);
 const clock = (t) => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 const full = (t) => new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const locked = (m) => m.type === "capsule" && Date.now() < m.openAt;
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -209,7 +221,6 @@ function preview(m) {
   if (!m) return "Silinmiş ya da eski mesaj";
   if (m.type === "photo") return "📷 Fotoğraf";
   if (m.type === "once") return "⏳ Tek seferlik fotoğraf";
-  if (locked(m)) return "💌 Kilitli kapsül";
   return (m.text || "").slice(0, 80);
 }
 
@@ -240,8 +251,6 @@ function fill(box, id, m) {
     box.append(img);
   } else if (m.type === "once") {
     box.append(el("div", "", m.opened ? "⏳ Fotoğraf açıldı" : m.sender === me ? "⏳ Tek seferlik fotoğraf gönderildi" : "⏳ Görmek için dokun (tek sefer)"));
-  } else if (m.type === "capsule") {
-    box.append(el("div", "", locked(m) ? `💌 Kapsül kilitli\n${full(m.openAt)} tarihinde açılacak` : "💌 " + (m.text || "")));
   } else {
     box.append(el("div", "", m.text || ""));
   }
@@ -264,7 +273,7 @@ function refresh() {
 function drawSeen() {
   messagesEl.querySelector(".seen")?.remove();
   const mine = [...els.keys()].filter((id) => msgs.get(id).sender === me && msgs.get(id).type !== "sys");
-  const last = mine.at(-1);
+  const last = mine.sort().at(-1);
   if (!last) return;
   const t = msgs.get(last).clientTime;
   const read = Object.entries(seen).some(([k, v]) => k !== meKey && v >= t);
@@ -417,7 +426,7 @@ document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => (b.c
 $("menu-btn").onclick = () => sheet("Ekle", [
   ["📷 Fotoğraf", () => pick("photo")],
   ["⏳ Tek seferlik fotoğraf", () => pick("once")],
-  ["💌 Zaman kapsülü", () => ($("capsule").hidden = false)],
+  ["💌 Zaman kapsülleri", openCaps],
   ["✏️ Çizim tahtası", () => ($("draw").hidden = false)],
   ["❌⭕ XOX", () => ($("xox").hidden = false)],
   ["🖌️ Arka planı değiştir", () => pick("background")],
@@ -464,15 +473,71 @@ $("capsule-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const openAt = new Date($("capsule-date").value).getTime();
   if (!(openAt > Date.now())) return toast("İleri bir tarih seç.");
-  await send({ type: "capsule", text: $("capsule-text").value.trim(), openAt });
+  await push(R("capsules"), { sender: me, text: $("capsule-text").value.trim(), openAt, clientTime: Date.now() });
+  await send({ type: "sys", text: `💌 ${me} bir zaman kapsülü bıraktı` });
   e.target.reset();
   $("capsule").hidden = true;
+  openCaps();
 });
-let shownLocked = 0;
+
+/* ---------- KAPSÜL KUTUSU ---------- */
+let capsules = {};
+const shownCaps = new Set();
+const ready = (c) => Date.now() >= c.openAt;
+function drawCaps() {
+  const list = $("caps-list");
+  list.textContent = "";
+  const all = Object.entries(capsules).sort((a, b) => a[1].openAt - b[1].openAt);
+  if (!all.length) list.append(el("p", "", "Henüz kapsül yok."));
+  all.forEach(([id, c]) => {
+    const box = el("div", "cap");
+    box.append(el("small", "", `${c.sender} bıraktı · ${full(c.openAt)}`));
+    if (!ready(c)) box.append(el("div", "", "🔒 Zamanı gelmedi"));
+    else if (shownCaps.has(id)) box.append(el("div", "", c.text));
+    else {
+      const b = el("button", "green", c.opened?.[meKey] ? "Tekrar oku" : "💌 Aç");
+      b.type = "button";
+      b.onclick = () => { shownCaps.add(id); set(R(`capsules/${id}/opened/${meKey}`), true); drawCaps(); };
+      box.append(b);
+    }
+    if (c.sender === me) {
+      const d = el("button", "ghost", "🗑️ Sil");
+      d.type = "button";
+      d.onclick = () => sheet("Kapsül silinsin mi?", [["Evet, sil", () => remove(R("capsules/" + id))]]);
+      box.append(d);
+    }
+    list.append(box);
+  });
+  badge();
+}
+function badge() {
+  const n = Object.values(capsules).filter((c) => ready(c) && c.sender !== me && !c.opened?.[meKey]).length;
+  $("caps-btn").textContent = n ? `💌 ${n}` : "💌";
+}
+function openCaps() {
+  shownCaps.clear();
+  drawCaps();
+  $("caps").hidden = false;
+}
+$("caps-btn").onclick = openCaps;
+$("caps-new").onclick = () => { $("caps").hidden = true; $("capsule").hidden = false; };
+let readyCount = 0;
 setInterval(() => {
-  const n = [...msgs.values()].filter(locked).length;
-  if (n !== shownLocked) { shownLocked = n; refresh(); showPin(); }
+  const n = Object.values(capsules).filter(ready).length;
+  if (n !== readyCount) { readyCount = n; drawCaps(); }
 }, 5000);
+
+/* eskiden sohbete kaydedilen kapsülleri kutuya taşır */
+function moveCapsules(entries) {
+  const changes = { capsulesMoved: true };
+  entries.forEach(([id, m]) => { changes["capsules/" + id] = m; changes["messages/" + id] = null; });
+  return update(ref(db, "rooms/salako_private"), changes);
+}
+async function migrateCapsules() {
+  if ((await get(R("capsulesMoved"))).val()) return;
+  const all = (await get(R("messages"))).val() || {};
+  await moveCapsules(Object.entries(all).filter(([, m]) => m.type === "capsule"));
+}
 
 /* ---------- FOTOĞRAF & ARKA PLAN ---------- */
 let pickMode = "photo";
@@ -639,6 +704,59 @@ $("pin").onclick = (e) => {
   else toast(preview(pinData));
 };
 
+/* ---------- MESAJLARI DİNLEME ---------- */
+const PAGE = 100;
+const oldestKey = () => [...els.keys()].sort()[0];
+
+function addMessage(key, m) {
+  if (m.type === "capsule") return moveCapsules([[key, m]]);
+  if (els.has(key)) return;
+  const newer = [...els.keys()].filter((k) => k > key).sort()[0];
+  const stick = nearBottom() || m.sender === me;
+  const before = messagesEl.scrollHeight;
+  msgs.set(key, m);
+  const box = el("div");
+  box.dataset.id = key;
+  fill(box, key, m);
+  els.set(key, box);
+  messagesEl.insertBefore(box, newer ? els.get(newer) : null);
+  const fresh = (m.clientTime || 0) >= joinedAt - 2000;
+  if (!newer && (stick || !fresh)) toBottom();
+  else if (newer) messagesEl.scrollTop += messagesEl.scrollHeight - before;
+  drawSeen();
+  markSeen();
+  if (!fresh) return;
+  notify(m);
+  if (m.type === "fx") spawnEffect(m.fx);
+  else if (m.type === "chat") detect(m.text).forEach(spawnEffect);
+}
+
+function listen(q) {
+  onChildAdded(q, (s) => addMessage(s.key, s.val()));
+  onChildChanged(q, (s) => { msgs.set(s.key, s.val()); refresh(); });
+  onChildRemoved(q, async (s) => {
+    // yeni mesaj gelince pencereden çıkan eski mesaj ekranda kalsın, sadece silinen kalksın
+    if ((await get(R(`messages/${s.key}/sender`))).exists()) return;
+    els.get(s.key)?.remove();
+    els.delete(s.key);
+    msgs.delete(s.key);
+    if (replyId === s.key || editId === s.key) cancelBar();
+    refresh();
+  });
+}
+
+$("older").onclick = () => {
+  const first = oldestKey();
+  if (!first) return;
+  $("older").disabled = true;
+  const q = query(R("messages"), orderByKey(), endBefore(first), limitToLast(PAGE));
+  listen(q);
+  onValue(q, (s) => {
+    $("older").disabled = false;
+    $("older").hidden = s.size < PAGE;
+  }, { onlyOnce: true });
+};
+
 /* ---------- GİRİŞ ---------- */
 function start() {
   const clientId = meKey + "_" + Math.random().toString(36).slice(2, 8);
@@ -664,33 +782,11 @@ function start() {
   });
   onValue(R("seen"), (s) => { seen = s.val() || {}; drawSeen(); markSeen(); });
 
-  const list = query(R("messages"), limitToLast(200));
-  onChildAdded(list, (s) => {
-    const m = s.val();
-    const stick = nearBottom() || m.sender === me;
-    msgs.set(s.key, m);
-    const box = el("div");
-    box.dataset.id = s.key;
-    fill(box, s.key, m);
-    els.set(s.key, box);
-    messagesEl.append(box);
-    const fresh = (m.clientTime || 0) >= joinedAt - 2000;
-    if (stick || !fresh) toBottom();
-    drawSeen();
-    markSeen();
-    if (!fresh) return;
-    notify(m);
-    if (m.type === "fx") spawnEffect(m.fx);
-    else if (m.type === "chat") detect(m.text).forEach(spawnEffect);
-  });
-  onChildChanged(list, (s) => { msgs.set(s.key, s.val()); refresh(); });
-  onChildRemoved(list, (s) => {
-    els.get(s.key)?.remove();
-    els.delete(s.key);
-    msgs.delete(s.key);
-    if (replyId === s.key || editId === s.key) cancelBar();
-    refresh();
-  });
+  const newest = query(R("messages"), orderByKey(), limitToLast(PAGE));
+  listen(newest);
+  onValue(newest, (s) => { $("older").hidden = s.size < PAGE; }, { onlyOnce: true });
+  onValue(R("capsules"), (s) => { capsules = s.val() || {}; drawCaps(); });
+  migrateCapsules();
 
   onValue(R("pinned"), (s) => {
     stopPin?.();

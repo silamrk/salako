@@ -92,7 +92,7 @@ button:active{transform:scale(.96)}
       <img src="icon.png" alt="salako" />
       <div>
         <div class="title">salako</div>
-        <div class="status"><span class="dot" id="dot"></span><span id="status">Bağlanıyor...</span></div>
+        <div class="status" id="status-line" hidden><span class="dot" id="dot"></span><span id="status"></span></div>
       </div>
     </div>
     <button class="ghost" id="leave-btn" type="button">Çık</button>
@@ -181,7 +181,7 @@ const msgInput = $("msg-input");
 let me = "", meKey = "", joinedAt = 0;
 const msgs = new Map();      // id -> mesaj
 const els = new Map();       // id -> balon
-let seen = {}, online = [], lastSeen = {};
+let seen = {}, online = [];
 let replyId = null, editId = null, pinId = null, pinData = null, stopPin = null;
 
 const keyOf = (name) => encodeURIComponent(name).replace(/\./g, "%2E");
@@ -619,13 +619,12 @@ function notify(m) {
   else { try { new Notification(m.sender || "salako", options); } catch {} }
 }
 
-/* ---------- DURUM: çevrimiçi, son görülme, yazıyor ---------- */
+/* ---------- DURUM: çevrimiçi, yazıyor ---------- */
 function drawStatus() {
   const others = online.filter((n) => n !== me);
   $("dot").classList.toggle("online", others.length > 0);
-  if (others.length) return ($("status").textContent = others.join(", ") + " çevrimiçi");
-  const last = Object.values(lastSeen).filter((u) => u.name !== me && u.at).sort((a, b) => b.at - a.at)[0];
-  $("status").textContent = last ? `${last.name} son görülme: ${full(last.at)}` : "Bekleniyor...";
+  $("status").textContent = others.join(", ") + " çevrimiçi";
+  $("status-line").hidden = others.length === 0;
 }
 function showPin() {
   if (pinId && pinData) {
@@ -645,21 +644,19 @@ function start() {
   const clientId = meKey + "_" + Math.random().toString(36).slice(2, 8);
   const presenceRef = R("presence/" + clientId);
   typingRef = R("typing/" + clientId);
+  remove(R("lastSeen")); // eski "son görülme" kayıtlarını temizler
 
   onValue(ref(db, ".info/connected"), async (snap) => {
-    if (snap.val() !== true) { $("status").textContent = "Bağlanıyor..."; return; }
+    if (snap.val() !== true) { $("status-line").hidden = true; return; }
     await onDisconnect(presenceRef).remove();
     await onDisconnect(typingRef).remove();
-    await onDisconnect(R("lastSeen/" + meKey)).set({ name: me, at: serverTimestamp() });
     set(presenceRef, { name: me });
-    set(R("lastSeen/" + meKey), { name: me, at: serverTimestamp() });
     drawStatus();
   });
   onValue(R("presence"), (s) => {
     online = [...new Set(Object.values(s.val() || {}).map((u) => u.name))];
     drawStatus();
   });
-  onValue(R("lastSeen"), (s) => { lastSeen = s.val() || {}; drawStatus(); });
   onValue(R("typing"), (s) => {
     const names = [...new Set(Object.values(s.val() || {}))].filter((n) => n !== me);
     $("typing").textContent = names.join(", ") + " yazıyor...";
